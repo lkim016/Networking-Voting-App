@@ -1,8 +1,12 @@
 # TCP Client
 import socket
+import time
+import statistics
 
 HOST = "127.0.0.1"
 PORT = 5000
+
+NUM_REQUESTS = 30
 
 
 def send_request(sock, buffer, message):
@@ -18,15 +22,39 @@ def send_request(sock, buffer, message):
 
 
 def main():
+    response_times = []
+
     with socket.create_connection((HOST, PORT)) as sock:
         buffer = b""
-        while True:
-            message = input("> ").strip()
-            if message.lower() == "quit":
-                break
-            if message:
-                reply, buffer = send_request(sock, buffer, message)
-                print(reply)
+
+        for i in range(NUM_REQUESTS):
+            message = (
+                f"VOTE|voter_id=user{i+1}|"
+                "poll_id=101|option_id=1"
+            )
+
+            start = time.perf_counter()
+
+            reply, buffer = send_request(sock, buffer, message)
+
+            end = time.perf_counter()
+
+            elapsed = (end - start) * 1000
+            response_times.append(elapsed)
+
+            print(
+                f"Request {i+1}: "
+                f"{reply} | Response time: {elapsed:.3f} ms"
+            )
+
+    print("\n--- Performance Results ---")
+    print(f"Total requests: {len(response_times)}")
+    print(f"Average response time: "
+          f"{statistics.mean(response_times):.3f} ms")
+    print(f"Minimum response time: "
+          f"{min(response_times):.3f} ms")
+    print(f"Maximum response time: "
+          f"{max(response_times):.3f} ms")
 
 
 if __name__ == "__main__":

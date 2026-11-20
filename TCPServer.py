@@ -11,9 +11,9 @@ POLLS = {
 }
 
 # Shared, changing state: poll_id -> {option_id: vote count}.
-# VOTE (next step) will change these counts, so every read or write
-# of COUNTS happens while holding LOCK.
 COUNTS = {pid: {oid: 0 for oid in options} for pid, (_, options) in POLLS.items()}
+# (voter_id, poll_id) -> option_id; tracks each voter's current choice per poll.
+VOTES = {}
 LOCK = threading.Lock()
 
 
@@ -65,6 +65,29 @@ def handle_message(line, session):
             snapshot = list(COUNTS[poll_id].items())
         results = ";".join(f"{oid}:{count}" for oid, count in snapshot)
         return f"RESPONSE|status=success|poll_id={poll_id}|results={results}"
+
+    if msg_type == "VOTE":
+        for required in ("voter_id", "poll_id", "option_id"):
+            if required not in fields:
+                return error("MISSING_FIELD")
+        if len(fields) != 3:
+            return error("UNEXPECTED_FIELD")
+        voter_id = fields["voter_id"]
+        poll_id = fields["poll_id"]
+        option_id = fields["option_id"]
+        if not voter_id.isalnum():
+            return error("INVALID_VOTER_ID")
+        if poll_id not in POLLS:
+            return error("UNKNOWN_POLL")
+        if option_id not in POLLS[poll_id][1]:
+            return error("UNKNOWN_OPTION")
+        with LOCK:
+            prior = VOTES.get((voter_id, poll_id))
+            if prior is not None:
+                COUNTS[poll_id][prior] -= 1
+            VOTES[(voter_id, poll_id)] = option_id
+            COUNTS[poll_id][option_id] += 1
+        return "RESPONSE|status=success|message=Vote recorded"
 
     return error("UNKNOWN_COMMAND")
 

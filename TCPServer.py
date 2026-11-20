@@ -33,9 +33,8 @@ def parse_fields(parts):
     return fields
 
 
-def handle_message(line, session):
-    """Take one complete message (no newline) and return the reply string.
-    session holds per-connection state; LOGIN will use it in the next step."""
+def handle_message(line):
+    """Take one complete message (no newline) and return the reply string."""
     parts = line.split("|")
     msg_type = parts[0]
     fields = parse_fields(parts[1:])
@@ -94,7 +93,6 @@ def handle_message(line, session):
 
 def handle_client(conn, addr):
     print(f"Connected: {addr}")
-    session = {"voter_id": None}   # one per connection; filled in by LOGIN later
     buffer = b""
     with conn:
         while True:
@@ -111,7 +109,7 @@ def handle_client(conn, addr):
                 except UnicodeDecodeError:
                     reply = error("MALFORMED_MESSAGE")
                 else:
-                    reply = handle_message(text, session)
+                    reply = handle_message(text)
                 conn.sendall((reply + "\n").encode("utf-8"))
     print(f"Disconnected: {addr}")
 

@@ -5,3 +5,8 @@ venv/
 
 # ignore report
 report.md
+
+# imgs
+/imgs
+
+# git rm --cached .

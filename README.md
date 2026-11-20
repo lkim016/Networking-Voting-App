@@ -2,23 +2,10 @@
 
 A distributed voting and polling application built for CS 5700. Clients connect to a server over TCP to view available polls, cast votes, and retrieve current results, using a custom application-layer protocol.
 
-## Status
-
-Work in progress.
-
-- [x] TCP server with thread-per-client concurrency
-- [x] Newline-delimited message framing
-- [x] `LIST_POLLS`
-- [x] `GET_RESULTS`
-- [ ] `LOGIN` with per-connection voter identity
-- [ ] `VOTE` with atomic vote replacement
-- [ ] Input validation and message length limit
-- [ ] User-friendly client commands
-- [ ] Concurrency and framing tests
-
 ## Requirements
 
 - Python 3.8 or newer
+  ## TODO - do I need this or should I re-word this?
 - No external packages; only the standard library (`socket`, `threading`)
 
 ## Running
@@ -26,23 +13,25 @@ Work in progress.
 Start the server in one terminal:
 
 ```
-python3 server.py
+python3 TCPServer.py
 ```
 
-Start a client in another terminal (open several to test concurrent clients):
+Start a client in another terminal:
 
 ```
-python3 client.py
+python3 TCPClient.py
 ```
 
-The server listens on `127.0.0.1:5000`. In the client, type protocol messages directly, and type `quit` to exit:
+To test multiple concurrent clients, open several terminals and run the client in each:
 
 ```
-> LIST_POLLS
-RESPONSE|status=success|polls=101:Favorite language:1:Python:2:Java:3:Go;102:Best office hours:1:Monday:2:Wednesday
-> GET_RESULTS|poll_id=101
-RESPONSE|status=success|poll_id=101|results=1:0;2:0;3:0
+python3 TCPClient.py &
+python3 TCPClient.py &
+python3 TCPClient.py &
+wait
 ```
+
+The server listens on `127.0.0.1:5000`.
 
 ## Protocol
 
@@ -58,13 +47,6 @@ The characters `|` `=` `;` `:` and newline are reserved and may not appear in fi
 | `GET_RESULTS\|poll_id=P` | Client → Server | Request current vote totals for poll P |
 | `RESPONSE\|status=success\|...` | Server → Client | Success, with any requested data |
 | `RESPONSE\|status=error\|code=C` | Server → Client | Error, with an error code |
-
-### Planned messages
-
-| Message | Direction | Meaning |
-|---|---|---|
-| `LOGIN\|voter_id=V\|token=T` | Client → Server | Bind voter V to this connection |
-| `VOTE\|poll_id=P\|option_id=O` | Client → Server | Cast a vote as the logged-in voter; a later vote on the same poll replaces the earlier one |
 
 ### Error codes
 
@@ -82,10 +64,181 @@ The characters `|` `=` `;` `:` and newline are reserved and may not appear in fi
 
 **Concurrency.** The main thread only accepts connections. Each client gets its own thread, so one slow or idle client never blocks the others. Shared vote totals are protected by a single lock.
 
-## Project structure
+## Project structure - TODO
 
 ```
-server.py   TCP server: framing, request handling, shared poll state
-client.py   Interactive client for sending protocol messages
-README.md   This file
+TCPServer.py              TCP server: framing, request handling, shared poll state
+TCPClient.py              Performance measurement client
+experiments/
+  exp1_latency.py         Experiment 1 — Induced Latency
+  exp2_packet_loss.py     Experiment 2 — Packet Loss
+  exp3_concurrency.py     Experiment 3 — Concurrent Clients
+  exp4_server_failure.py  Experiment 4 — Server Failure
+  results/                CSVs and packet captures saved here
+README.md                 This file
 ```
+
+## Experiments
+
+### Environment
+
+All experiments were run on Ubuntu. Both the client and server run on the same machine and communicate over the loopback interface (`127.0.0.1:5000`). No physical network or second machine is needed.
+
+Install the required tools before running any experiment:
+
+```
+sudo apt update
+sudo apt install iproute2 iputils-ping tcpdump
+```
+
+### Representative Operation
+
+Every experiment uses the same representative operation (RO): one `VOTE` request and its `RESPONSE` confirmation.
+
+```
+Client → Server: VOTE|voter_id=expuser|poll_id=101|option_id=1
+Server → Client: RESPONSE|status=success|message=Vote recorded
+```
+
+The same voter ID, poll, and option are used for every run across all experiments and both conditions (baseline and impaired). This keeps the message size and server-side work identical so results are comparable.
+
+### Workload and Metrics Summary
+
+| Experiment | Conditions | Runs per condition | Metrics collected |
+|---|---|---|---|
+| 1 — Induced Latency | Baseline, 100 ms delay | 30 | Mean, min, max response time (ms) |
+| 2 — Packet Loss | Baseline, 5% loss | 100 | Mean response time (ms), TCP retransmissions |
+| 3 — Concurrent Clients | No impairment | 20 ops × 1, 3, 5 clients | Mean response time (ms), throughput (ops/s) |
+| 4 — Server Failure | No impairment | Until failure, then restart | Error type, successful ops before/after |
+
+### Measurement
+
+Response time is measured from immediately before `sendall()` to immediately after a complete newline-terminated response has been received and decoded. A single `recv()` is not assumed to be one full message — the client buffers bytes until it sees `\n` before stopping the timer. All individual measurements and summary statistics are saved as CSVs to `experiments/results/`.
+
+---
+
+### Experiment 1 — Induced Latency
+
+This experiment measures how 100 ms of added network delay affects the application's response time. The delay is applied to the loopback interface using `tc netem`, which affects traffic in both directions, so the expected increase in response time is approximately 200 ms (100 ms each way).
+
+**Terminal 1 — start the server (keep this running for the entire experiment):**
+
+```
+python3 TCPServer.py
+```
+
+**Terminal 2 — Step 1: Baseline (no delay)**
+
+Clear any existing tc rules, verify the baseline ping RTT, then run the measurement:
+
+```
+sudo tc qdisc del dev lo root 2>/dev/null; true
+ping -c 20 127.0.0.1
+python3 experiments/exp1_latency.py baseline
+```
+
+Results are saved to `experiments/results/exp1_baseline.csv`.
+
+**Terminal 2 — Step 2: Add 100 ms delay**
+
+Apply the delay, verify it with ping (expected ~200 ms RTT), then repeat the same measurement:
+
+```
+sudo tc qdisc replace dev lo root netem delay 100ms
+ping -c 20 127.0.0.1
+python3 experiments/exp1_latency.py 100ms_delay
+```
+
+Results are saved to `experiments/results/exp1_100ms_delay.csv`.
+
+**Terminal 2 — Step 3: Restore**
+
+```
+sudo tc qdisc del dev lo root
+```
+
+---
+
+### Experiment 2 — Packet Loss
+
+This experiment tests how TCP handles 5% packet loss. A `tcpdump` capture is taken during each run so TCP retransmissions can be counted in Wireshark afterward using the filter `tcp.analysis.retransmission`.
+
+**Terminal 1 — start the server (keep running for the entire experiment):**
+
+```
+python3 TCPServer.py
+```
+
+**Terminal 2 — Step 1: Baseline**
+
+```
+sudo tc qdisc del dev lo root 2>/dev/null; true
+sudo tcpdump -i lo port 5000 -w experiments/results/baseline_loss.pcap &
+python3 experiments/exp2_packet_loss.py baseline
+kill %2
+```
+
+**Terminal 2 — Step 2: 5% packet loss**
+
+Apply loss, confirm it is active with `tc qdisc show`, then run the same 100-request workload:
+
+```
+sudo tc qdisc replace dev lo root netem loss 5%
+tc qdisc show dev lo
+sudo tcpdump -i lo port 5000 -w experiments/results/5pct_loss.pcap &
+python3 experiments/exp2_packet_loss.py 5pct_loss
+kill %2
+sudo tc qdisc del dev lo root
+```
+
+Open `baseline_loss.pcap` and `5pct_loss.pcap` in Wireshark. Use the filter `tcp.analysis.retransmission` to compare retransmission counts between the two conditions.
+
+---
+
+### Experiment 3 — Concurrent Clients
+
+This experiment tests how the server handles multiple clients sending requests at the same time. No network impairment is needed. Each client sends 20 VOTE requests over its own TCP connection. All clients start simultaneously.
+
+**Terminal 1 — start the server (keep running for the entire experiment):**
+
+```
+python3 TCPServer.py
+```
+
+**Terminal 2 — run each concurrency level one at a time:**
+
+```
+python3 experiments/exp3_concurrency.py 1
+python3 experiments/exp3_concurrency.py 3
+python3 experiments/exp3_concurrency.py 5
+```
+
+Each run prints per-client results and a summary. CSVs are saved to `experiments/results/`.
+
+---
+
+### Experiment 4 — Server Failure
+
+This experiment observes what happens to an active TCP connection when the server is killed mid-run, and whether the client can reconnect after the server restarts.
+
+**Terminal 1 — start the server:**
+
+```
+python3 TCPServer.py
+```
+
+**Terminal 2 — start the failure test:**
+
+```
+python3 experiments/exp4_server_failure.py
+```
+
+The script sends one VOTE request per second and prints each result. While it is running, go to Terminal 1 and press `Ctrl+C` to kill the server. Observe the error the client reports in Terminal 2.
+
+To test recovery, restart the server in Terminal 1:
+
+```
+python3 TCPServer.py
+```
+
+Then run the script again in Terminal 2 to confirm a new connection succeeds.

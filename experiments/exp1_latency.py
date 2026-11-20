@@ -30,7 +30,7 @@ print(f"Running {NUM_RUNS} VOTE requests [{label}]...")
 
 for i in range(NUM_RUNS):
     start = time.perf_counter()
-
+    # send 1 representative operation
     sock.sendall(VOTE_MSG.encode())
 
     # wait for a full newline-terminated response
@@ -52,6 +52,7 @@ print(f"Min:    {min(times):.3f} ms")
 print(f"Max:    {max(times):.3f} ms")
 print(f"Stdev:  {statistics.stdev(times):.3f} ms")
 
+# Store results
 os.makedirs("experiments/results", exist_ok=True)
 with open(f"experiments/results/exp1_{label}.csv", "w", newline="") as f:
     w = csv.writer(f)

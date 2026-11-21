@@ -172,9 +172,14 @@ python3 TCPServer.py
 **Terminal 2 — Step 1: Baseline**
 
 ```
+# Terminal 1
+sudo tcpdump -i lo port 5000 -w experiments/results/baseline_loss.pcap
+
+# Terminal 2
 sudo tc qdisc del dev lo root 2>/dev/null; true
-sudo tcpdump -i lo port 5000 -w experiments/results/baseline_loss.pcap &
 python3 experiments/exp2_packet_loss.py baseline
+
+# Once the script finishes, go to Terminal 2 and press Ctrl+C to stop tcpdump.
 kill %2
 ```
 
@@ -183,11 +188,18 @@ kill %2
 Apply loss, confirm it is active with `tc qdisc show`, then run the same 100-request workload:
 
 ```
+# Terminal 2
+sudo tcpdump -i lo port 5000 -w experiments/results/5pct_loss.pcap
+
+# Terminal 3
 sudo tc qdisc replace dev lo root netem loss 5%
 tc qdisc show dev lo
-sudo tcpdump -i lo port 5000 -w experiments/results/5pct_loss.pcap &
 python3 experiments/exp2_packet_loss.py 5pct_loss
+
+# Stop tcpdump in Terminal 2 when done.
 kill %2
+
+# Terminal 3 — restore:
 sudo tc qdisc del dev lo root
 ```
 

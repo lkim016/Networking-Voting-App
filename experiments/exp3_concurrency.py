@@ -57,8 +57,10 @@ def main():
                 f"{reply} | Response time: {elapsed:.3f} ms"
             )
 
+    successful = sum(1 for r in response_times if r > 0)
     print("\n--- Performance Results ---")
     print(f"Total requests: {len(response_times)}")
+    print(f"Successful:     {successful}/{NUM_REQUESTS}")
     print(f"Average response time: "
           f"{statistics.mean(response_times):.3f} ms")
     print(f"Minimum response time: "

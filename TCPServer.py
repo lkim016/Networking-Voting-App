@@ -16,6 +16,9 @@ COUNTS = {pid: {oid: 0 for oid in options} for pid, (_, options) in POLLS.items(
 VOTES = {}
 LOCK = threading.Lock()
 
+_client_counter = 0
+_counter_lock = threading.Lock()
+
 
 def error(code):
     return f"RESPONSE|status=error|code={code}"
@@ -92,8 +95,15 @@ def handle_message(line):
 
 
 def handle_client(conn, addr):
-    print(f"Connected: {addr}")
+    global _client_counter
+    with _counter_lock:
+        _client_counter += 1
+        client_id = f"Client {_client_counter}"
+
+    print(f"Connected: {client_id} ({addr})")
     buffer = b""
+    op_count = 0
+    success_count = 0
     with conn:
         while True:
             data = conn.recv(1024)
@@ -104,6 +114,7 @@ def handle_client(conn, addr):
             # so only process complete lines and keep the leftover bytes.
             while b"\n" in buffer:
                 line, buffer = buffer.split(b"\n", 1)
+                op_count += 1
                 try:
                     text = line.decode("utf-8")
                 except UnicodeDecodeError:
@@ -111,7 +122,11 @@ def handle_client(conn, addr):
                 else:
                     reply = handle_message(text)
                 conn.sendall((reply + "\n").encode("utf-8"))
-    print(f"Disconnected: {addr}")
+                if "status=success" in reply:
+                    success_count += 1
+                print(f"{client_id}: Operation {op_count} completed")
+    print(f"{client_id}: {success_count}/{op_count} successful operations")
+    print(f"Disconnected: {client_id}")
 
 
 def main():

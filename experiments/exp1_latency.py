@@ -53,11 +53,11 @@ print(f"Max:    {max(times):.3f} ms")
 print(f"Stdev:  {statistics.stdev(times):.3f} ms")
 
 # Store results
-os.makedirs("experiments/results", exist_ok=True)
-with open(f"experiments/results/exp1_{label}.csv", "w", newline="") as f:
+os.makedirs("results", exist_ok=True)
+with open(f"results/exp1_{label}.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["run", "response_time_ms"])
     for i, t in enumerate(times, 1):
         w.writerow([i, round(t, 4)])
 
-print(f"\nSaved to experiments/results/exp1_{label}.csv")
+print(f"\nSaved to results/exp1_{label}.csv")

@@ -5,8 +5,8 @@ Run this script twice:
   2. After: sudo tc qdisc replace dev lo root netem loss 5%
 
 Start tcpdump before each run:
-  sudo tcpdump -i lo port 5000 -w experiments/results/baseline_loss.pcap
-  sudo tcpdump -i lo port 5000 -w experiments/results/5pct_loss.pcap
+  sudo tcpdump -i lo port 5000 -w results/baseline_loss.pcap
+  sudo tcpdump -i lo port 5000 -w results/5pct_loss.pcap
 
 Usage: python3 experiments/exp2_packet_loss.py baseline
        python3 experiments/exp2_packet_loss.py 5pct_loss
@@ -64,12 +64,14 @@ if times:
 print(f"Successful:  {len(times)}/{NUM_RUNS}")
 print(f"Failed:      {failures}")
 
-os.makedirs("experiments/results", exist_ok=True)
-with open(f"experiments/results/exp2_{label}.csv", "w", newline="") as f:
+results_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+os.makedirs(results_dir, exist_ok=True)
+csv_path = os.path.join(results_dir, f"exp2_{label}.csv")
+with open(csv_path, "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["run", "response_time_ms"])
     for i, t in enumerate(times, 1):
         w.writerow([i, round(t, 4)])
 
-print(f"\nSaved to experiments/results/exp2_{label}.csv")
+print(f"\nSaved to {csv_path}")
 print("Remember to check the .pcap in Wireshark: tcp.analysis.retransmission")

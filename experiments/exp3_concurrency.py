@@ -8,85 +8,64 @@ Usage: python3 experiments/exp3_concurrency.py 1
        python3 experiments/exp3_concurrency.py 5
 """
 
-import csv
-import os
+# TCP Client
 import socket
-import statistics
-import sys
-import threading
 import time
+import statistics
 
 HOST = "127.0.0.1"
 PORT = 5000
-OPS_PER_CLIENT = 20
 
-num_clients = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-
-results = []  # list of (client_id, response_time_ms)
-results_lock = threading.Lock()
+NUM_REQUESTS = 20
 
 
-def run_client(client_id):
-    vote_msg = f"VOTE|voter_id=client{client_id}|poll_id=101|option_id=1\n"
-    times = []
+def send_request(sock, buffer, message):
+    """Send one message and wait for one complete reply line."""
+    sock.sendall((message + "\n").encode("utf-8"))
+    while b"\n" not in buffer:
+        data = sock.recv(1024)
+        if not data:
+            raise ConnectionError("server closed the connection")
+        buffer += data
+    line, buffer = buffer.split(b"\n", 1)
+    return line.decode("utf-8"), buffer
 
-    try:
-        sock = socket.create_connection((HOST, PORT), timeout=10)
-        buf = b""
 
-        for _ in range(OPS_PER_CLIENT):
+def main():
+    response_times = []
+
+    with socket.create_connection((HOST, PORT)) as sock:
+        buffer = b""
+
+        for i in range(NUM_REQUESTS):
+            message = (
+                f"VOTE|voter_id=user{i+1}|"
+                "poll_id=101|option_id=1"
+            )
+
             start = time.perf_counter()
 
-            sock.sendall(vote_msg.encode())
+            reply, buffer = send_request(sock, buffer, message)
 
-            while b"\n" not in buf:
-                buf += sock.recv(4096)
-            _, _, buf = buf.partition(b"\n")
+            end = time.perf_counter()
 
-            elapsed = (time.perf_counter() - start) * 1000
-            times.append(elapsed)
+            elapsed = (end - start) * 1000
+            response_times.append(elapsed)
 
-        sock.close()
-    except Exception as e:
-        print(f"  Client {client_id} error: {e}")
+            print(
+                f"Request {i+1}: "
+                f"{reply} | Response time: {elapsed:.3f} ms"
+            )
 
-    with results_lock:
-        for t in times:
-            results.append((client_id, t))
+    print("\n--- Performance Results ---")
+    print(f"Total requests: {len(response_times)}")
+    print(f"Average response time: "
+          f"{statistics.mean(response_times):.3f} ms")
+    print(f"Minimum response time: "
+          f"{min(response_times):.3f} ms")
+    print(f"Maximum response time: "
+          f"{max(response_times):.3f} ms")
 
-    mean = statistics.mean(times) if times else 0
-    print(f"  Client {client_id} done: {len(times)} ops, mean {mean:.3f} ms")
 
-
-print(f"Experiment 3 - {num_clients} concurrent client(s), {OPS_PER_CLIENT} ops each")
-
-threads = [threading.Thread(target=run_client, args=(i,)) for i in range(num_clients)]
-
-wall_start = time.perf_counter()
-for t in threads:
-    t.start()
-for t in threads:
-    t.join()
-wall_time = time.perf_counter() - wall_start
-
-all_times = [t for _, t in results]
-total_ops = len(all_times)
-
-print()
-print(f"Clients:        {num_clients}")
-print(f"Total ops:      {total_ops}")
-print(f"Wall time:      {wall_time:.3f} s")
-print(f"Throughput:     {total_ops / wall_time:.2f} ops/s")
-if all_times:
-    print(f"Mean resp time: {statistics.mean(all_times):.3f} ms")
-    print(f"Min:            {min(all_times):.3f} ms")
-    print(f"Max:            {max(all_times):.3f} ms")
-
-os.makedirs("experiments/results", exist_ok=True)
-with open(f"experiments/results/exp3_{num_clients}client.csv", "w", newline="") as f:
-    w = csv.writer(f)
-    w.writerow(["client_id", "response_time_ms"])
-    for cid, t in results:
-        w.writerow([cid, round(t, 4)])
-
-print(f"\nSaved to experiments/results/exp3_{num_clients}client.csv")
+if __name__ == "__main__":
+    main()

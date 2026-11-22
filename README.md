@@ -209,7 +209,7 @@ Open `baseline_loss.pcap` and `5pct_loss.pcap` in Wireshark. Use the filter `tcp
 
 ### Experiment 3 — Concurrent Clients
 
-This experiment tests how the server handles multiple clients sending requests at the same time. No network impairment is needed. Each client sends 20 VOTE requests over its own TCP connection. All clients start simultaneously.
+This experiment tests how the server handles multiple clients sending requests at the same time. No network impairment is needed. Each client sends 20 VOTE requests over its own TCP connection. All clients start simultaneously using `&` and `wait`.
 
 **Terminal 1 — start the server (keep running for the entire experiment):**
 
@@ -217,15 +217,37 @@ This experiment tests how the server handles multiple clients sending requests a
 python3 TCPServer.py
 ```
 
-**Terminal 2 — run each concurrency level one at a time:**
+**Terminal 2 — 1 client:**
 
 ```
-python3 experiments/exp3_concurrency.py 1
-python3 experiments/exp3_concurrency.py 3
-python3 experiments/exp3_concurrency.py 5
+python3 experiments/exp3_concurrency.py > results_1client.txt &
+wait
+cat results_1client.txt
 ```
 
-Each run prints per-client results and a summary. CSVs are saved to `experiments/results/`.
+**Terminal 2 — 3 clients:**
+
+```
+python3 experiments/exp3_concurrency.py > results_3client_1.txt &
+python3 experiments/exp3_concurrency.py > results_3client_2.txt &
+python3 experiments/exp3_concurrency.py > results_3client_3.txt &
+wait
+cat results_3client_1.txt results_3client_2.txt results_3client_3.txt
+```
+
+**Terminal 2 — 5 clients:**
+
+```
+python3 experiments/exp3_concurrency.py > results_5client_1.txt &
+python3 experiments/exp3_concurrency.py > results_5client_2.txt &
+python3 experiments/exp3_concurrency.py > results_5client_3.txt &
+python3 experiments/exp3_concurrency.py > results_5client_4.txt &
+python3 experiments/exp3_concurrency.py > results_5client_5.txt &
+wait
+cat results_5client_*.txt
+```
+
+Each output file contains the mean, min, max, and individual response times for that client. Record the mean response time from each client and average them for the report table.
 
 ---
 

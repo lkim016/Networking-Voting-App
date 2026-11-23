@@ -1,0 +1,27 @@
+Request 1: RESPONSE|status=success|message=Vote recorded | Response time: 21.179 ms
+Request 2: RESPONSE|status=success|message=Vote recorded | Response time: 6.405 ms
+Request 3: RESPONSE|status=success|message=Vote recorded | Response time: 2.789 ms
+Request 4: RESPONSE|status=success|message=Vote recorded | Response time: 2.544 ms
+Request 5: RESPONSE|status=success|message=Vote recorded | Response time: 0.124 ms
+Request 6: RESPONSE|status=success|message=Vote recorded | Response time: 2.335 ms
+Request 7: RESPONSE|status=success|message=Vote recorded | Response time: 0.835 ms
+Request 8: RESPONSE|status=success|message=Vote recorded | Response time: 0.590 ms
+Request 9: RESPONSE|status=success|message=Vote recorded | Response time: 6.873 ms
+Request 10: RESPONSE|status=success|message=Vote recorded | Response time: 4.836 ms
+Request 11: RESPONSE|status=success|message=Vote recorded | Response time: 3.865 ms
+Request 12: RESPONSE|status=success|message=Vote recorded | Response time: 1.111 ms
+Request 13: RESPONSE|status=success|message=Vote recorded | Response time: 5.041 ms
+Request 14: RESPONSE|status=success|message=Vote recorded | Response time: 1.481 ms
+Request 15: RESPONSE|status=success|message=Vote recorded | Response time: 2.231 ms
+Request 16: RESPONSE|status=success|message=Vote recorded | Response time: 4.314 ms
+Request 17: RESPONSE|status=success|message=Vote recorded | Response time: 2.638 ms
+Request 18: RESPONSE|status=success|message=Vote recorded | Response time: 0.756 ms
+Request 19: RESPONSE|status=success|message=Vote recorded | Response time: 0.989 ms
+Request 20: RESPONSE|status=success|message=Vote recorded | Response time: 4.290 ms
+
+--- Performance Results ---
+Total requests: 20
+Successful:     20/20
+Average response time: 3.761 ms
+Minimum response time: 0.124 ms
+Maximum response time: 21.179 ms

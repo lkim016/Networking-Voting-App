@@ -276,3 +276,33 @@ python3 TCPServer.py
 ```
 
 Then run the script again in Terminal 2 to confirm a new connection succeeds.
+
+---
+
+### Part 6 — Network Mystery
+
+This scenario deliberately introduces a networking problem — the server unexpectedly closing a TCP connection — and diagnoses it using networking evidence following the structure: Observation → Hypothesis → Evidence → Diagnosis → Fix.
+
+The problem is triggered by sending a VOTE message with an extra field, which causes the server to return an `UNEXPECTED_FIELD` error and immediately close the connection. The client then tries to continue and receives an EOF.
+
+**Terminal 1 — start the packet capture:**
+
+```
+sudo tcpdump -i lo port 5000 -w experiments/results/network_mystery.pcap
+```
+
+**Terminal 2 — start the server (with the modified handle_client that closes on UNEXPECTED_FIELD):**
+
+```
+python3 TCPServer.py
+```
+
+**Terminal 3 — run the mystery client:**
+
+```
+python3 experiments/NetworkMystery.py
+```
+
+Observe the error the client reports. After the client exits, stop `tcpdump` in Terminal 1 with `Ctrl+C`. Open `network_mystery.pcap` in Wireshark and look for the TCP FIN sent by the server immediately after the `UNEXPECTED_FIELD` error response.
+
+**Fix:** Remove the extra field from the VOTE message in `NetworkMystery.py` so the message conforms to the protocol. Reconnect and confirm all requests succeed.

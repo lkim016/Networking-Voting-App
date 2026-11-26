@@ -4,7 +4,7 @@ import time
 import statistics
 
 HOST = "127.0.0.1"
-PORT = 5001 # mystery - client connecting to the wrong TCP port
+PORT = 5000
 
 NUM_REQUESTS = 30
 
@@ -30,7 +30,7 @@ def main():
         for i in range(NUM_REQUESTS):
             message = (
                 f"VOTE|voter_id=user{i+1}|"
-                "poll_id=101|option_id=1"
+                "poll_id=101|option_id=1|user_id={i+1}"
             )
 
             start = time.perf_counter()

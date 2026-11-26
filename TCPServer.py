@@ -124,6 +124,8 @@ def handle_client(conn, addr):
                 conn.sendall((reply + "\n").encode("utf-8"))
                 if "status=success" in reply:
                     success_count += 1
+                if "UNEXPECTED_FIELD" in reply:
+                    return
                 print(f"{client_id}: Operation {op_count} completed")
     print(f"{client_id}: {success_count}/{op_count} successful operations")
     print(f"Disconnected: {client_id}")

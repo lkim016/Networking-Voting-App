@@ -5,8 +5,7 @@ A distributed voting and polling application built for CS 5700. Clients connect 
 ## Requirements
 
 - Python 3.8 or newer
-  ## TODO - do I need this or should I re-word this?
-- No external packages; only the standard library (`socket`, `threading`)
+- Standard library (`socket`, `threading`)
 
 ## Running
 

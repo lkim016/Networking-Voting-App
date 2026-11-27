@@ -15,6 +15,8 @@ PORT = 5000
 VOTE_MSG = "VOTE|voter_id=expuser|poll_id=101|option_id=1\n"
 PAUSE_BETWEEN = 1.0  # seconds between requests - gives time to kill server
 
+NUM_REQUESTS = 20
+
 print("Experiment 4 - Server Failure Test")
 print(f"Sending one VOTE every {PAUSE_BETWEEN}s. Kill the server mid-run to observe failure.")
 print("Press Ctrl+C to stop.\n")
@@ -25,10 +27,8 @@ fail_count = 0
 try:
     sock = socket.create_connection((HOST, PORT), timeout=5)
     buf = b""
-    i = 0
 
-    while True:
-        i += 1
+    for x in range(NUM_REQUESTS):
         try:
             start = time.perf_counter()
             sock.sendall(VOTE_MSG.encode())

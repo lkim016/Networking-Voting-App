@@ -15,6 +15,7 @@ PORT = 5000
 VOTE_MSG = "VOTE|voter_id=expuser|poll_id=101|option_id=1\n"
 PAUSE_BETWEEN = 1.0  # seconds between requests - gives time to kill server
 
+NUM_REQUESTS = 20
 
 def ConnectionCheck(host, port, retries=5, delay=2):
     # 1. Try socket.create_connection()
@@ -48,8 +49,7 @@ try:
     buf = b""
     i = 0
 
-    while True:
-        i += 1
+    while i < NUM_REQUESTS:
         try:
             start = time.perf_counter()
             sock.sendall(VOTE_MSG.encode())
@@ -63,6 +63,7 @@ try:
             elapsed = (time.perf_counter() - start) * 1000
 
             success_count += 1
+            i += 1
             print(f"  Request {i}: OK  {elapsed:.1f} ms  {line.decode()}")
 
         except (ConnectionError, OSError, BrokenPipeError) as e:

@@ -28,7 +28,7 @@ try:
     sock = socket.create_connection((HOST, PORT), timeout=5)
     buf = b""
 
-    for x in range(NUM_REQUESTS):
+    for i in range(NUM_REQUESTS):
         try:
             start = time.perf_counter()
             sock.sendall(VOTE_MSG.encode())

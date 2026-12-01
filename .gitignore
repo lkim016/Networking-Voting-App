@@ -4,9 +4,12 @@ __pycache__/
 venv/
 
 # ignore report
-/reports
+# /reports
 
 # imgs
 /imgs
+
+# demo
+/Demo
 
 # git rm --cached .

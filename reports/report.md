@@ -373,32 +373,32 @@ _Server:_
 
 ## 6. Discussion and Lessons Learned
 
-**Which network condition had the largest effect on your application?**
+1. **Which network condition had the largest effect on your application?**
 _Induced latency_ had the largest effect on the application. Mean response time jumped from 0.400 ms at baseline to 270.624 ms with 100 ms of added delay — an increase of roughly 270x. _Packet loss_ increased mean response time from 0.189 ms to 26.999 ms, and _concurrency_ increased it from 0.919 ms to 2.911 ms at 5 clients, but neither came close to the magnitude of the latency effect.
 
-**How did TCP behave under packet loss?**
+2. **How did TCP behave under packet loss?**
 Under 5% packet loss, TCP handled the loss transparently — all 100 VOTE requests completed successfully. When a segment was lost, TCP detected the missing data and retransmitted it before the application ever saw it. The application only observed the effect indirectly: mean response time increased from 0.189 ms to 26.999 ms as requests waited for retransmissions to complete.
 
-**What retransmission behavior did you observe?**
+3. **What retransmission behavior did you observe?**
 13 retransmissions were observed across 233 packets — 11 standard and 2 spurious. Most occurred 205–261 ms after the original segment (median ~213 ms) as indicated by the "The RTO for this segment was" column, consistent with Linux's minimum RTO of 200 ms. Fast retransmit never triggered because only one request was in flight at a time, meaning the sender never accumulated three duplicate ACKs needed to trigger it. TCP simply waited for the timeout before retransmitting.
 
-**How did concurrency affect the system?**
+4. **How did concurrency affect the system?**
 Concurrency increased mean response time as the number of clients grew — 0.919 ms with 1 client, 0.682 ms with 3 clients, and 2.911 ms with 5 clients. The 1-client and 3-client means are close and the difference is within normal run-to-run variance. The jump at 5 clients is more significant — one likely factor is lock contention. All clients share the same lock when casting votes, so when multiple threads compete for it simultaneously, some have to wait before their vote can be recorded. Despite this, all requests completed successfully across all conditions (20/20, 60/60, 100/100).
 
-**What happened to the TCP connection when the server failed?**
+5. **What happened to the TCP connection when the server failed?**
 When the server was killed, the OS closed the TCP connection from the server side by sending a FIN to the client. The client's next `recv()` returned empty bytes — the EOF condition — which raised a `ConnectionError: Server closed the connection (EOF)`. Failure detection took approximately 1 second since the script sends one request per second. The existing connection was torn down and could not be reused — TCP connections are stateful, so the client had to open a new one manually after the server restarted.
 
-**Which packet-level observation helped you understand application behavior?**
+6. **Which packet-level observation helped you understand application behavior?**
 The most useful packet-level observation was the RST packet in frame 9 of the NetworkMystery.pcap capture. The client error alone — `ConnectionResetError` — indicated the connection was closed, but not why or when. The Wireshark capture showed the RST arriving immediately after the server's `UNEXPECTED_FIELD` error response in frame 6, which confirmed that the server closed the connection as a direct result of receiving the malformed message rather than any other cause.
 
-**Did your improvement produce the expected result?**
+7. **Did your improvement produce the expected result?**
 Yes, the improvement produced the expected result. After the server was killed and restarted, the client automatically attempted to reopen the TCP connection up to 5 times with a 2-second delay between attempts. Once the connection was restored, the client reset its buffer and continued sending requests on the new socket. All 20 requests completed successfully (20/20) compared to 0 after restart without the improvement.
 
-**What trade-offs did the improvement introduce?**
+8. **What trade-offs did the improvement introduce?**
 The main trade-off is that the retry window is fixed — if the server takes longer than 10 seconds to restart (5 retries × 2 seconds), the client gives up and all remaining requests are lost.
 
-**In what situation might UDP have been preferable?**
+9. **In what situation might UDP have been preferable?**
 UDP would not be appropriate for this voting application since every vote must be reliably recorded — a lost packet means a lost vote, which is unacceptable. However, if the application were a live poll showing real-time approximate results (e.g. an audience poll during a presentation), UDP could be preferable. In that scenario, losing an occasional vote packet is acceptable because the results are approximate by nature, the data is time-sensitive, and the lower overhead of UDP would allow faster updates with less latency.
 
-**What would you redesign if the system had to support significantly more clients?**
+10. **What would you redesign if the system had to support significantly more clients?**
 The thread-per-client model doesn't scale well because each thread consumes OS memory and resources. With hundreds or thousands of clients, the system would run out of threads before the application logic became the bottleneck. A thread pool would cap the number of threads at a fixed size, reusing them across clients. Alternatively, async I/O (such as Python's `asyncio`) would handle many connections in a single thread by switching between them whenever one is waiting for data, which is far more efficient at scale.

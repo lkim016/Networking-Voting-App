@@ -299,10 +299,10 @@ The failure was introduced by killing the server process with `Ctrl+C` while the
 TCP connections are stateful — once broken, the application has to open a new one manually. There is no automatic reconnection built in. One limitation is that if the server died between a client sending a request and receiving the response, the client has no way to know whether the vote was actually recorded.
 
 **Screenshots:**
-1. Client:  
+1. _Client:_  
 ![alt text](../experiments/imgs/exp4_client.png)
 
-2. Server:  
+2. _Server:_  
 ![alt text](../experiments/imgs/exp4_server.png)
 
 ---
@@ -352,17 +352,17 @@ _Wireshark Capture:_
 | Successful operations after server restart | 0/20 | 20/20 |
 
 **Before:**  
-Client:  
+_Client:_  
 ![alt text](imgs/image18.png)
 
-Server:  
+_Server:_  
 ![alt text](imgs/image19.png)
 
 **After:**  
-Client:  
+_Client:_  
 ![alt text](imgs/image20.png)
 
-Server:  
+_Server:_  
 1. ![alt text](imgs/image21.png)
 2. ![alt text](imgs/image22.png)
 

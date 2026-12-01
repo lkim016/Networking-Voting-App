@@ -299,9 +299,9 @@ python3 TCPServer.py
 **Terminal 3 — run the mystery client:**
 
 ```
-python3 experiments/NetworkMystery.py
+python3 "NetworkMystery/NetworkMystery - Client.py"
 ```
 
 Observe the error the client reports. After the client exits, stop `tcpdump` in Terminal 1 with `Ctrl+C`. Open `network_mystery.pcap` in Wireshark and look for the TCP FIN sent by the server immediately after the `UNEXPECTED_FIELD` error response.
 
-**Fix:** Remove the extra field from the VOTE message in `NetworkMystery.py` so the message conforms to the protocol. Reconnect and confirm all requests succeed.
+**Fix:** Remove the extra field from the VOTE message in `NetworkMystery - Client.py` so the message conforms to the protocol. Reconnect and confirm all requests succeed.

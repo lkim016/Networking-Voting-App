@@ -110,7 +110,7 @@ This is the core operation of the application. It goes through parsing, field va
 
 - **OS:** Ubuntu 26.04.1 Desktop (64-bit)
 - **Hardware:** VM with 2 CPU cores, 4 GB RAM, 20 GB Hard Disk
-- **Network:** Both client and server ran on the same machine communicating over loopback (`127.0.0.1:5000`)
+- **Network:** Both client and server ran on the same machine communicating over (`127.0.0.1:5000`)
 - **Tools:** `tc` / `netem` for network emulation, `ping` for verification, `tcpdump` for packet capture, Wireshark for capture analysis
 
 ### Representative Operation and Workload

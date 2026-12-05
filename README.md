@@ -293,15 +293,15 @@ sudo tcpdump -i lo port 5000 -w experiments/results/network_mystery.pcap
 **Terminal 2 — start the server (with the modified handle_client that closes on UNEXPECTED_FIELD):**
 
 ```
-python3 TCPServer.py
+python3 NetworkMystery/NetworkMysteryServer.py
 ```
 
 **Terminal 3 — run the mystery client:**
 
 ```
-python3 "NetworkMystery/NetworkMystery - Client.py"
+python3 NetworkMystery/NetworkMysteryClient.py
 ```
 
 Observe the error the client reports. After the client exits, stop `tcpdump` in Terminal 1 with `Ctrl+C`. Open `network_mystery.pcap` in Wireshark and look for the TCP FIN sent by the server immediately after the `UNEXPECTED_FIELD` error response.
 
-**Fix:** Remove the extra field from the VOTE message in `NetworkMystery - Client.py` so the message conforms to the protocol. Reconnect and confirm all requests succeed.
+**Fix:** Remove the extra field from the VOTE message in `NetworkMysteryClient.py` so the message conforms to the protocol. Reconnect and confirm all requests succeed.
